@@ -622,7 +622,8 @@ scripts/
 ├── add-client.sh      # add another client to an existing PKI
 ├── upgrade.sh         # upgrade the binary on the server
 ├── generate-certs.sh  # low-level: CA + server + client certs (OpenSSL)
-└── generate-psk.sh    # low-level: tls-auth / tls-crypt static key
+├── generate-psk.sh    # low-level: tls-auth / tls-crypt static key
+└── check-macos-route.sh # macOS client: detect/fix the stale-route issue above
 docker/                # end-to-end test harness (see above)
 ```
 
@@ -652,6 +653,25 @@ by the Docker harness.
 - **No traffic but the tunnel is "up"** — for a full tunnel you need
   `push_routes = ["0.0.0.0/0"]` *and* `enable_nat = true` (Linux), and the
   server must have a working WAN route.
+- **macOS: session ESTABLISHED on the server, "Initialization Sequence
+  Completed" on the client, but still zero traffic** — check for a stale
+  host route to the server's `tun_ip` (e.g. `10.8.0.1`) bound to a physical
+  interface instead of a tunnel:
+  ```bash
+  netstat -rn -f inet | grep 10.8.0.1   # or your server's tun_ip
+  # 10.8.0.1   192.168.x.1   UGH1   en0   <- stale, should be via utunN
+  ```
+  macOS resolves the `redirect-gateway def1` split-default routes
+  (`0.0.0.0/1`, `128.0.0.0/1`) through whatever route already matches their
+  gateway (the server's `tun_ip`). A leftover `/32` host route from a
+  previous VPN session that didn't tear down cleanly (or an old ICMP
+  redirect) is more specific than the tunnel's `/24` subnet route, so it
+  wins — and the split-default routes silently bind to the physical
+  interface instead of the tunnel. `sudo route delete -host 10.8.0.1` clears
+  it; reconnect afterward. Run `./scripts/check-macos-route.sh` before
+  connecting to check for (and with `--fix`, remove) this automatically —
+  worth doing on every connect, since it has been observed to reappear
+  between sessions on its own.
 - **`bind … : Address already in use`** — another process holds the port, or
   `listen` and `listen_tcp` collide on the same protocol.
 - **Permission denied creating the TUN** — run as root / with `CAP_NET_ADMIN`.
