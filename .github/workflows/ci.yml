@@ -41,3 +41,8 @@ jobs:
       - uses: ludeeus/action-shellcheck@2.0.0
         with:
           scandir: "."
+          # Pin shellcheck itself, not just the action — the action installs
+          # whatever tag "stable" points to at run time, so a new shellcheck
+          # release can start failing this job with no change to our code
+          # (this is what happened going from 0.11.0 to 0.12.0's new SC2337).
+          version: v0.12.0

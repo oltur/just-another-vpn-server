@@ -124,8 +124,8 @@ docker compose -f docker/docker-compose.yml up --build -d >> "$RUN_LOG" 2>&1
 
 log "waiting up to 90s for client tunnel to come up"
 for i in $(seq 1 90); do
-    if docker compose -f docker/docker-compose.yml logs vpn-client 2>&1 \
-            | grep -q "Initialization Sequence Completed"; then
+    if grep -q "Initialization Sequence Completed" \
+            < <(docker compose -f docker/docker-compose.yml logs vpn-client 2>&1); then
         log "client tunnel up after ${i}s"
         break
     fi

@@ -32,7 +32,7 @@ docker compose up --build -d
 
 echo ">>> waiting up to 60s for client to reach Initialization Sequence Completed"
 for i in $(seq 1 60); do
-    if docker compose logs vpn-client 2>&1 | grep -q "Initialization Sequence Completed"; then
+    if grep -q "Initialization Sequence Completed" < <(docker compose logs vpn-client 2>&1); then
         echo ">>> client up (after ${i}s)"
         break
     fi
